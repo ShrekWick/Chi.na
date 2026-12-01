@@ -28,7 +28,7 @@ pygame.time.set_timer(POLUCHKA, POLUCHKA_INTERVAL)
 sentries = []
 shoot = False
 
-FIRE_SPEED = 2000
+FIRE_SPEED = 100
 BULLET_SPEED = 300
 
 
