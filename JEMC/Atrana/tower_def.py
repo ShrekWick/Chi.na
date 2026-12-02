@@ -40,11 +40,13 @@ class Sentry:
 
 
 class Bullet:
-    def __init__(self, pos, target, birth_time, mother):
+    def __init__(self, pos, target, birth_time, mother, xStep, yStep):
         self.pos = pos
         self.target = target
         self.birth_time = birth_time
         self.mother = mother
+        self.xStep = xStep
+        self.yStep = yStep
 
 
 def put_a_sentry_here(pos):
@@ -115,14 +117,20 @@ while is_running:
         if shoot and target:
             now = datetime.now()
             if (now - s.last_shoot_time).total_seconds() > FIRE_SPEED / 1000:
-                s.bullets.append(Bullet(s.pos, target, now, s))
+                s.bullets.append(Bullet(s.pos, target, now, s, 0, 0))
                 s.last_shoot_time = now
             shoot = False
         for b in s.bullets:
             pygame.draw.circle(screen, "chartreuse4", b.pos, 5)
-            uxStep = BULLET_SPEED
-            xStep = uxStep if b.target.pos[0] > s.pos[0] else -uxStep
-            yStep = (b.target.pos[1] - s.pos[1]) / (b.target.pos[0] - s.pos[0]) * xStep
+
+            xDiff = b.target.pos[0] - s.pos[0]
+            yDiff = b.target.pos[1] - s.pos[1]
+
+            xStep = BULLET_SPEED if xDiff > 0 else -BULLET_SPEED
+            yStep = yDiff / xDiff * xStep
+
+            b.xStep = xStep if b.xStep == 0 else b.xStep
+            b.yStep = yStep if b.yStep == 0 else b.yStep
             b.pos = (
                 b.pos[0] + dt * xStep,
                 b.pos[1] + dt * yStep,
