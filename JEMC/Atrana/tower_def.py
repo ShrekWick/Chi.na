@@ -17,6 +17,10 @@ is_running = True
 is_fullscreen = True
 dt = 0
 
+xSpeed = []
+ySpeed = []
+
+
 font = pygame.font.Font(None, 36)
 currency = 5
 currency_display = font.render(f"You have {currency} AZN", True, "white")
@@ -120,17 +124,41 @@ while is_running:
                 s.bullets.append(Bullet(s.pos, target, now, s, 0, 0))
                 s.last_shoot_time = now
             shoot = False
+
         for b in s.bullets:
+
             pygame.draw.circle(screen, "chartreuse4", b.pos, 5)
 
             xDiff = b.target.pos[0] - s.pos[0]
             yDiff = b.target.pos[1] - s.pos[1]
+            totDiff= math.sqrt((yDiff**2)+(xDiff**2))
 
-            xStep = BULLET_SPEED if xDiff > 0 else -BULLET_SPEED
-            yStep = yDiff / xDiff * xStep
+            xStep = BULLET_SPEED * (xDiff/totDiff)
+            yStep = BULLET_SPEED * (yDiff/totDiff)
 
-            b.xStep = xStep if b.xStep == 0 else b.xStep
-            b.yStep = yStep if b.yStep == 0 else b.yStep
+            # xSpeed.append(BULLET_SPEED * (xDiff/totDiff))
+            # ySpeed.append(BULLET_SPEED * (yDiff/totDiff))
+
+            xStep = xSpeed[s.bullets.index(b)]
+            yStep = ySpeed[s.bullets.index(b)]
+
+ 
+        #    if xDiff > 0: 
+        #         xStep = BULLET_SPEED
+        #     else:
+        #         xStep = -BULLET_SPEED
+            
+        #     yStep = coef*xStep
+            
+            print(f'this is x step {xStep} and this is y step {yStep}')
+
+
+
+# if b.xStep == 0 else b.xStep
+# if b.yStep == 0 else b.yStep
+
+            b.xStep = xStep 
+            b.yStep = yStep 
             b.pos = (
                 b.pos[0] + dt * xStep,
                 b.pos[1] + dt * yStep,

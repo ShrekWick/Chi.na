@@ -1,0 +1,163 @@
+Klar. Ich gehe das Stück für Stück durch, mit einfachen Bildern. Erst die große Idee, dann jede Zeile.
+
+Die große Idee in einem Satz: Das Programm liest eine Liste von Bakterien mit ihren NCBI-Nummern, holt für jedes Bakterium den Genom-Datensatz aus der NCBI-Datenbank, schaut in dessen „Inhaltsverzeichnis" nach, ob das Gen tatC drin ist, schneidet die tatC-Sequenz heraus und sammelt alle in einer einzigen Datei.
+
+Stell dir NCBI wie eine riesige Bibliothek vor, in der DNA-Sequenzen als Bücher stehen. Jedes Buch hat eine Nummer. Unser Programm ist ein Bote, der die Nummern abarbeitet, die Bücher holt und das richtige Kapitel herausschreibt.
+Die Werkzeuge holen (die ersten Zeilen)
+python
+
+from Bio import Entrez, SeqIO
+from Bio.SeqRecord import SeqRecord
+import time
+
+from Bio import ... heißt: „Aus dem großen Werkzeugkasten Bio (das ist Biopython) hol mir bestimmte Werkzeuge raus." Ein Werkzeug, das du importierst, kannst du danach benutzen; was du nicht importierst, kennt Python nicht.
+
+Entrez ist das Werkzeug, das mit der NCBI-Bibliothek telefoniert. Entrez ist NCBIs Name für seine Programmier-Schnittstelle (die „E-utilities"). Über Entrez fragst du Sachen an und bekommst Datensätze zurück.
+
+SeqIO steht für Sequence Input/Output, also „Sequenzen lesen und schreiben". Das ist das Werkzeug, das DNA-Dateiformate versteht — es kann eine GenBank- oder FASTA-Datei einlesen und auch wieder hinausschreiben.
+
+SeqRecord ist eine Art beschrifteter Ordner: Er hält eine Sequenz plus deren Beschriftung (Name, Beschreibung). Eine nackte Sequenz ist nur Buchstaben; ein SeqRecord ist die Sequenz mit Namensschild.
+
+time ist ein Standard-Werkzeug von Python (kein Biopython), mit dem man das Programm kurz warten lassen kann.
+Beim Klingeln den Namen sagen
+python
+
+Entrez.email = "chingiz.najaf@stud.uni-hannover.de"
+
+NCBI will wissen, wer da anklopft — wie ein Besucherbuch am Eingang. Wenn du keine E-Mail hinterlegst, blockiert NCBI deine Anfragen. Das ist Pflicht, sonst geht nichts.
+Block 1 — Die Datei einlesen
+python
+
+organisms = {}
+with open(r"C:\Users\nchin\OneDrive\Desktop\Chi.na\Biopython\organismen.txt") as f:
+    for line in f:
+        line = line.strip()
+        if not line:
+            continue
+        name, _, gi = line.partition(":")
+        organisms[name.strip()] = gi.strip()
+
+organisms = {} legt ein leeres Wörterbuch (dictionary) an. Ein Wörterbuch ist wie ein Telefonbuch: zu jedem Namen gehört eine Nummer. Wir wollen am Ende "Escherichia coli" → "545778205" darin stehen haben.
+
+with open(r"...") as f: öffnet die Textdatei. Das r vor dem Pfad bedeutet raw string („roher Text"): In Windows-Pfaden kommen Backslashes \ vor, und die haben in Python normalerweise eine Sonderbedeutung. Das r sagt Python „nimm die Backslashes wörtlich, lass die Finger davon." Das with ... as f ist praktisch, weil es die Datei automatisch wieder schließt, wenn der Block fertig ist — wie ein Buch, das sich selbst zuklappt. f ist dein Griff auf die Datei.
+
+for line in f: geht die Datei Zeile für Zeile durch. Jede Zeile ist z. B. "Escherichia coli: 545778205\n" (das \n am Ende ist der unsichtbare Zeilenumbruch).
+
+line = line.strip() schneidet vorne und hinten Leerzeichen und den Zeilenumbruch weg — wie bei einem Blatt Papier die ausgefransten Ränder abschneiden.
+
+if not line: continue heißt: „Wenn die Zeile leer ist, überspring sie und mach mit der nächsten weiter." continue springt zum nächsten Schleifendurchlauf.
+
+name, _, gi = line.partition(":") ist der interessante Teil. partition(":") schneidet die Zeile am ersten Doppelpunkt in genau drei Stücke und gibt sie als Dreierpäckchen zurück:
+
+    vor dem Doppelpunkt: "Escherichia coli"
+    der Doppelpunkt selbst: ":"
+    nach dem Doppelpunkt: " 545778205"
+
+Diese drei Stücke verteilen wir auf drei Variablen: name, _ und gi. Der Unterstrich _ ist eine Konvention für „dieses Stück interessiert mich nicht" — wir brauchen den Doppelpunkt selbst nicht, also werfen wir ihn in den Mülleimer namens _.
+
+organisms[name.strip()] = gi.strip() trägt den Eintrag ins Telefonbuch ein: Schlüssel = sauberer Name, Wert = saubere Nummer (das .strip() entfernt z. B. das Leerzeichen vor der Zahl). Bei Ignicoccus landet hier "Ignicoccus hospitalis" → "-".
+Die Funktion finde_tatC
+python
+
+def finde_tatC(record):
+    """Sucht in der Gen-Liste nach tatC; gibt das Feature zurueck oder None."""
+    for feature in record.features:
+        if feature.type not in ("gene", "CDS"):
+            continue
+        if "tatC" in feature.qualifiers.get("gene", []):
+            return feature
+        if any("tatc" in p.lower() for p in feature.qualifiers.get("product", [])):
+            return feature
+    return None
+
+def finde_tatC(record): definiert eine Funktion — ein Rezept, das du später mit einem Namen aufrufen kannst. record ist die „Zutat", die du reinreichst (hier: ein eingelesener Genom-Datensatz). Der Text in """...""" ist nur eine Notiz für Menschen, ein Docstring; Python ignoriert ihn.
+
+Jetzt musst du wissen, wie so ein Genom-Datensatz aufgebaut ist. Er hat ein Inhaltsverzeichnis — das sind die record.features. Das ist eine Liste von Einträgen (genannt features), und jeder Eintrag beschreibt etwas auf dem Genom: ein Gen, eine codierende Region, usw.
+
+for feature in record.features: geht dieses Inhaltsverzeichnis Eintrag für Eintrag durch.
+
+feature.type sagt, welche Art von Eintrag das ist — z. B. "gene", "CDS" (coding sequence) oder "source". if feature.type not in ("gene", "CDS"): continue heißt: „Wenn dieser Eintrag weder ein Gen noch eine codierende Region ist, ignorier ihn." So filtern wir uninteressante Einträge weg.
+
+feature.qualifiers sind die Beschriftungen an einem Eintrag. Das ist selbst wieder ein kleines Wörterbuch, und jeder Wert darin ist eine Liste. Ein Gen-Eintrag hat z. B. {"gene": ["tatC"], "locus_tag": ["b3839"], ...}.
+
+feature.qualifiers.get("gene", []) heißt: „Gib mir die Beschriftung gene. Falls es die gar nicht gibt, gib mir stattdessen eine leere Liste []." Das .get(..., []) ist eine Sicherheitsmaßnahme: Würdest du feature.qualifiers["gene"] schreiben und es gäbe keine gene-Beschriftung, würde das Programm abstürzen. Mit .get passiert das nicht.
+
+if "tatC" in [...]: prüft, ob "tatC" in dieser Liste steht. Wenn ja → return feature. return beendet die Funktion sofort und gibt das gefundene Feature zurück; das Rezept ist fertig.
+
+Die nächste Zeile ist der Notnagel, falls das Gen keinen /gene-Namen hat: any("tatc" in p.lower() for p in feature.qualifiers.get("product", [])). Lies das von innen nach außen: Wir holen uns die Produktnamen (z. B. ["twin-arginine translocase subunit TatC"]), machen jeden mit p.lower() klein (damit „TatC" und „tatc" gleich behandelt werden) und prüfen, ob "tatc" als Teil drin vorkommt. any(...) heißt „ist mindestens einer davon wahr?" Wenn ja → auch hier return feature.
+
+return None ganz unten wird nur erreicht, wenn die Funktion die ganze Liste durchgegangen ist und nichts gefunden hat. None ist Pythons Wort für „nichts da".
+Zwei leere Sammelkörbe
+python
+
+future_FASTA = []
+have_tatC = []
+
+Zwei leere Listen. In future_FASTA sammeln wir die fertigen tatC-Ordner (SeqRecords) für die Ausgabedatei. In have_tatC sammeln wir nur die Namen — das ist Kosmetik fürs Protokoll am Ende.
+Die Hauptschleife
+python
+
+for name, gi in organisms.items():
+    if gi == "-" or not gi:
+        print(f"{name}: keine ID -> uebersprungen")
+        continue
+
+for name, gi in organisms.items(): geht das Telefonbuch durch. .items() gibt bei jedem Durchlauf das Paar Name + Nummer her, und wir fangen beide gleichzeitig in name und gi auf.
+
+if gi == "-" or not gi: fängt die Problemfälle ab: Steht da ein - (wie bei Ignicoccus) oder gar nichts, dann print(...) (Notiz auf den Bildschirm) und continue (überspringen). Das f"..." ist ein f-String: Alles in den geschweiften Klammern {name} wird durch den echten Wert ersetzt — aus {name} wird Ignicoccus hospitalis.
+python
+
+    stream = Entrez.efetch(db="nucleotide", id=gi, rettype="gb", retmode="text")
+    record = SeqIO.read(stream, "genbank")
+    stream.close()
+
+Das ist das Herzstück. Entrez.efetch(...) ist der Anruf bei NCBI: „efetch" steht für „fetch", also „hol mir einen Datensatz". Die vier Angaben sagen NCBI genau, was du willst:
+
+db="nucleotide" — welche Datenbank? NCBI hat viele (nucleotide für DNA, protein für Proteine, gene, pubmed für Artikel …). Wir wollen DNA, also „nucleotide".
+
+id=gi — welcher Datensatz? Genau die Nummer aus deiner Datei.
+
+rettype="gb" — in welchem Format / wie viel Inhalt? „rettype" heißt return type, also Rückgabe-Format. "gb" steht für GenBank. Ein GenBank-Eintrag ist die ausführliche Version mit drei Teilen: Kopfdaten, dem FEATURES-Block (genau das Inhaltsverzeichnis / die Gen-Liste, die wir brauchen!) und der eigentlichen Sequenz. Hätten wir rettype="fasta" gewählt, bekämen wir nur Überschrift + nackte Sequenz, ohne Gen-Liste — dann könnten wir tatC nicht finden. Deshalb „gb".
+
+retmode="text" — in welcher technischen Verpackung? „retmode" heißt return mode. "text" = ganz normaler, lesbarer Text. Die Alternative wäre "xml" (eine maschinenstrukturierte Form). Für SeqIO wollen wir Text.
+
+Was efetch zurückgibt, ist kein fertiger Datensatz, sondern ein stream (ein „Datenstrom"). Stell dir einen Wasserhahn vor: Die Daten fließen heraus, und du musst sie noch auffangen und lesen.
+
+SeqIO.read(stream, "genbank") macht genau das Auffangen: Es liest aus dem Strom einen Datensatz, versteht dabei das GenBank-Format (zweites Argument "genbank") und baut daraus einen sauberen SeqRecord, mit dem Python arbeiten kann. Wichtig: read (Einzahl) erwartet genau einen Datensatz. Gäbe es im Strom mehrere, müsste man SeqIO.parse (Mehrzahl) nehmen. Da wir pro Nummer genau ein Genom holen, ist read richtig.
+
+stream.close() dreht den Wasserhahn wieder zu. Aufräumen.
+python
+
+    feature = finde_tatC(record)
+    if feature is None:
+        print(f"{name}: kein tatC gefunden")
+        time.sleep(0.4)
+        continue
+
+Hier rufen wir unser Rezept von oben auf und reichen den frisch geholten record rein. Kommt None zurück, war kein tatC drin → Notiz + überspringen. time.sleep(0.4) lässt das Programm 0,4 Sekunden warten. Das ist Höflichkeit gegenüber NCBI: Ohne API-Schlüssel erlaubt NCBI nur etwa drei Anfragen pro Sekunde, sonst wirst du kurzzeitig gesperrt. Die Pause hält dich darunter.
+python
+
+    tatC_seq = feature.extract(record.seq)
+    future_FASTA.append(
+        SeqRecord(tatC_seq, id=name.replace(" ", "_"), description=f"tatC {name}")
+    )
+    have_tatC.append(name)
+    print(f"{name}: tatC gefunden")
+    time.sleep(0.4)
+
+record.seq ist die komplette Genom-Sequenz (Millionen Buchstaben). Das Feature kennt nur die Position von tatC darin („von Stelle X bis Stelle Y"). feature.extract(record.seq) schneidet genau dieses Stück heraus. Der Clou: extract weiß auch, ob das Gen auf dem Gegenstrang liegt, und dreht es dann automatisch richtig herum. Es gibt dir also wirklich die tatC-Sequenz, nicht das ganze Genom.
+
+SeqRecord(tatC_seq, id=..., description=...) packt diese herausgeschnittene Sequenz in einen beschrifteten Ordner. id=name.replace(" ", "_") ersetzt das Leerzeichen im Namen durch einen Unterstrich (Escherichia_coli), weil FASTA-Überschriften besser keine Leerzeichen haben. description ist die längere Beschreibung.
+
+future_FASTA.append(...) legt diesen Ordner in den Sammelkorb. have_tatC.append(name) merkt sich nur den Namen. Dann Notiz auf den Bildschirm und wieder die Höflichkeitspause.
+Block 5 — Die FASTA-Datei schreiben
+python
+
+SeqIO.write(future_FASTA, "tatC_sequenzen.fasta", "fasta")
+print("\nMit tatC:", ", ".join(have_tatC))
+
+SeqIO.write(...) ist das Gegenstück zu read: Es nimmt die ganze Liste an Ordnern, eine Datei ("tatC_sequenzen.fasta") und das gewünschte Format ("fasta") und schreibt alle Sequenzen hintereinander hinein. Eine einzige Datei mit allen tatC-Sequenzen — genau das, was du fürs spätere Alignment brauchst.
+
+", ".join(have_tatC) macht aus der Namensliste ["Escherichia coli", "Pseudomonas fluorescens", ...] einen einzigen Text, bei dem die Namen mit Komma + Leerzeichen aneinandergeklebt sind. Das "\n" davor ist ein Zeilenumbruch, damit die Ausgabe sauber in einer neuen Zeile beginnt.
+
+Zwei Begriffe zum Mitnehmen, weil sie ständig wiederkommen: rettype = was / welches Format du von NCBI willst (gb = alles inkl. Gen-Liste, fasta = nur Sequenz). SeqIO.read = einen einzelnen Datensatz aus einem Strom einlesen und in ein bearbeitbares Objekt verwandeln (write schreibt zurück, parse liest mehrere).

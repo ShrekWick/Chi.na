@@ -67,9 +67,7 @@ def path_f2(x):
 
 
 def path_f3(x):
-    return math.floor(
-        (0.0002 * x**4) - (0.0083 * x**3) + (0.1030 * x**2) - (0.4324 * x) + 18.5110
-    )
+    return math.floor((0.0002 * x**4) - (0.0083 * x**3) + (0.1030 * x**2) - (0.4324 * x) + 18.5110)
 
 
 def path_f4(x):
@@ -79,8 +77,7 @@ def path_f4(x):
         - (0.0983 * x**3)
         + (1.2259 * x**2)
         - (4.9379 * x)
-        + 28.17
-    )
+        + 28.17)
 
 
 # endregion functions
@@ -188,7 +185,7 @@ while running:
     # for x in range (0,800):
     #     pathmaker(x,path_f1(x),x+1,path_f1(x+1))
 
-    # * delete lower when done pleasing junaycoolboy
+    
 
     for x in range(0, 8):
         pathmaker(

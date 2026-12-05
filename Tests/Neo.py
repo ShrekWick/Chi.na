@@ -14,6 +14,8 @@
 # print(thisdict)
 
 
-"Junayd is a liar"
+# "Junayd is a liar"
 
-print("Junayd is a liar")
+# print("Junayd is a liar")
+
+import this

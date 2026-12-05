@@ -1,0 +1,9 @@
+Escherichia coli: 545778205
+Pseudomonas fluorescens: 387159426
+Deinococcus radiodurans: 2264081587
+Streptomyces venezuelae: 2989459714
+Rhodobacter capsulatus: 3054783623
+Corynebacterium glutamicum: 2419460237
+Mycobacterium tuberculosis: 3101793293
+Thermus thermophilus: 2199643388
+Helicobacter pylori: 3277167080
