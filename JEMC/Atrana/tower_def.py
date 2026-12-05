@@ -33,7 +33,7 @@ sentries = []
 shoot = False
 
 FIRE_SPEED = 100
-BULLET_SPEED = 300
+BULLET_SPEED = 500
 
 
 class Sentry:
@@ -136,32 +136,11 @@ while is_running:
             xStep = BULLET_SPEED * (xDiff/totDiff)
             yStep = BULLET_SPEED * (yDiff/totDiff)
 
-            # xSpeed.append(BULLET_SPEED * (xDiff/totDiff))
-            # ySpeed.append(BULLET_SPEED * (yDiff/totDiff))
-
-            xStep = xSpeed[s.bullets.index(b)]
-            yStep = ySpeed[s.bullets.index(b)]
-
- 
-        #    if xDiff > 0: 
-        #         xStep = BULLET_SPEED
-        #     else:
-        #         xStep = -BULLET_SPEED
-            
-        #     yStep = coef*xStep
-            
-            print(f'this is x step {xStep} and this is y step {yStep}')
-
-
-
-# if b.xStep == 0 else b.xStep
-# if b.yStep == 0 else b.yStep
-
-            b.xStep = xStep 
-            b.yStep = yStep 
+            b.xStep = xStep if b.xStep == 0 else b.xStep
+            b.yStep = yStep if b.yStep == 0 else b.yStep
             b.pos = (
-                b.pos[0] + dt * xStep,
-                b.pos[1] + dt * yStep,
+                b.pos[0] + dt * b.xStep,
+                b.pos[1] + dt * b.yStep,
             )
 
     for m in manns:
