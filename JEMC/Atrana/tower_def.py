@@ -33,10 +33,11 @@ sentries = []
 shoot = False
 
 FIRE_SPEED = 1000
-BULLET_SPEED = 2500
-BULLET_HITBOX = 50 
+BULLET_SPEED = 150
+BULLET_HITBOX = 50
 BULLET_RADIUS = 5
 MANN_RADIUS = 15
+
 
 class Sentry:
     def __init__(self, pos, bullets, last_shoot_time):
@@ -109,7 +110,7 @@ while is_running:
                 currency -= 5
         if event.type == MANN_COMING:
             iddqd += 1
-            mann = Mann((-50, screen.height / 2), 150, 10,iddqd)
+            mann = Mann((-50, screen.height / 2), 150, 10, iddqd)
             manns.append(mann)
 
     for s in sentries:
@@ -131,15 +132,16 @@ while is_running:
             shoot = False
 
         for b in s.bullets:
-
-            pygame.draw.circle(screen, "chartreuse4", b.pos, BULLET_RADIUS)
+            pygame.draw.circle(screen, "black", b.pos, BULLET_RADIUS)
 
             xDiff_Sentry_Mann = b.target.pos[0] - s.pos[0]
             yDiff_Sentry_Mann = b.target.pos[1] - s.pos[1]
-            Distance_Sentry_Mann = math.sqrt((xDiff_Sentry_Mann**2)+(yDiff_Sentry_Mann**2))
+            Distance_Sentry_Mann = math.sqrt(
+                (xDiff_Sentry_Mann**2) + (yDiff_Sentry_Mann**2)
+            )
 
-            xStep = BULLET_SPEED * (xDiff_Sentry_Mann/Distance_Sentry_Mann)
-            yStep = BULLET_SPEED * (yDiff_Sentry_Mann/Distance_Sentry_Mann)
+            xStep = BULLET_SPEED * (xDiff_Sentry_Mann / Distance_Sentry_Mann)
+            yStep = BULLET_SPEED * (yDiff_Sentry_Mann / Distance_Sentry_Mann)
 
             b.xStep = xStep if b.xStep == 0 else b.xStep
             b.yStep = yStep if b.yStep == 0 else b.yStep
@@ -148,22 +150,17 @@ while is_running:
                 b.pos[1] + dt * b.yStep,
             )
 
-            xDiff_Bullet_Mann = b.target.pos[0] - b.pos[0]
-            yDiff_Bullet_Mann = b.target.pos[1] - b.pos[1]
-            Distance_Bullet_Mann = math.sqrt((xDiff_Bullet_Mann**2)+(yDiff_Bullet_Mann**2))
+            #! IF GAME BECOMES POPULAR ON STEAM OPTIMIZE THE FPS EATING DUMP HERE
+            for m in manns:
+                xDiff_Bullet_Mann = m.pos[0] - b.pos[0]
+                yDiff_Bullet_Mann = m.pos[1] - b.pos[1]
+                Distance_Bullet_Mann = math.sqrt(
+                    (xDiff_Bullet_Mann**2) + (yDiff_Bullet_Mann**2)
+                )
 
-            if Distance_Bullet_Mann <= MANN_RADIUS+BULLET_HITBOX:
-                
-                #! IF GAME BECOMES POPULAR ON STEAM OPTIMIZE THE FPS EATING DUMP HERE
-                for border_control in manns:
-                    print(border_control.id)
-                    print(b.target.id)
-                    if border_control.id == b.target.id:
-                        s.bullets.remove(b)
-                        manns.remove(border_control)
-                        print("kill")
-                        break
-                    break
+                if Distance_Bullet_Mann <= MANN_RADIUS + BULLET_HITBOX:
+                    s.bullets.remove(b)
+                    manns.remove(m)
 
     for m in manns:
         pygame.draw.circle(screen, "brown4", m.pos, MANN_RADIUS)
