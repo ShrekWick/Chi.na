@@ -38,12 +38,23 @@ BULLET_HITBOX = 50
 BULLET_RADIUS = 5
 MANN_RADIUS = 15
 
+SENTRY_SIDE_LENGTH = 100
+sentry_base_image = pygame.image.load("media/sentry-base.png").convert_alpha()
+sentry_base_image = pygame.transform.scale(
+    sentry_base_image, (SENTRY_SIDE_LENGTH, SENTRY_SIDE_LENGTH)
+)
+sentry_trunk_image = pygame.image.load("media/sentry-trunk.png").convert_alpha()
+sentry_trunk_image = pygame.transform.scale(
+    sentry_trunk_image, (SENTRY_SIDE_LENGTH, SENTRY_SIDE_LENGTH)
+)
+
 
 class Sentry:
     def __init__(self, pos, bullets, last_shoot_time):
         self.pos = pos
         self.bullets = bullets
         self.last_shoot_time = last_shoot_time
+        self.trunk_angle = 0
 
 
 class Bullet:
@@ -114,7 +125,6 @@ while is_running:
             manns.append(mann)
 
     for s in sentries:
-        pygame.draw.circle(screen, "chartreuse4", s.pos, 50)
         target = None
         if len(manns) > 0:
             min_mann = manns[0]
@@ -161,6 +171,15 @@ while is_running:
                 if Distance_Bullet_Mann <= MANN_RADIUS + BULLET_HITBOX:
                     s.bullets.remove(b)
                     manns.remove(m)
+        screen.blit(
+            sentry_base_image,
+            (s.pos[0] - SENTRY_SIDE_LENGTH / 2, s.pos[1] - SENTRY_SIDE_LENGTH / 2),
+        )
+        trunk_rotated = pygame.transform.rotate(sentry_trunk_image, s.trunk_angle)
+        screen.blit(
+            trunk_rotated,
+            (s.pos[0] - SENTRY_SIDE_LENGTH / 2, s.pos[1] - SENTRY_SIDE_LENGTH / 2),
+        )
 
     for m in manns:
         pygame.draw.circle(screen, "brown4", m.pos, MANN_RADIUS)
