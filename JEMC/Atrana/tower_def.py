@@ -33,10 +33,11 @@ sentries = []
 shoot = False
 
 FIRE_SPEED = 1000
-BULLET_SPEED = 150
-BULLET_HITBOX = 50
+BULLET_SPEED = 1500
+BULLET_HITBOX = 25
 BULLET_RADIUS = 5
 MANN_RADIUS = 15
+MANN_SPEED = 300
 
 SENTRY_SIDE_LENGTH = 100
 sentry_base_image = pygame.image.load("media/sentry-base.png").convert_alpha()
@@ -121,7 +122,7 @@ while is_running:
                 currency -= 5
         if event.type == MANN_COMING:
             iddqd += 1
-            mann = Mann((-50, screen.height / 2), 150, 10, iddqd)
+            mann = Mann((-50, screen.height / 2), MANN_SPEED, 10, iddqd)
             manns.append(mann)
 
     for s in sentries:
@@ -150,6 +151,11 @@ while is_running:
                 (xDiff_Sentry_Mann**2) + (yDiff_Sentry_Mann**2)
             )
 
+            tangens = xDiff_Sentry_Mann / yDiff_Sentry_Mann
+            abs_rad = math.atan(tangens)
+            rad = abs_rad if yDiff_Sentry_Mann > 0 else math.pi + abs_rad
+            s.trunk_angle = math.degrees(rad)
+
             xStep = BULLET_SPEED * (xDiff_Sentry_Mann / Distance_Sentry_Mann)
             yStep = BULLET_SPEED * (yDiff_Sentry_Mann / Distance_Sentry_Mann)
 
@@ -171,14 +177,13 @@ while is_running:
                 if Distance_Bullet_Mann <= MANN_RADIUS + BULLET_HITBOX:
                     s.bullets.remove(b)
                     manns.remove(m)
-        screen.blit(
-            sentry_base_image,
-            (s.pos[0] - SENTRY_SIDE_LENGTH / 2, s.pos[1] - SENTRY_SIDE_LENGTH / 2),
-        )
+        base_rect = sentry_base_image.get_rect(center=s.pos)
+        screen.blit(sentry_base_image, base_rect.topleft)
         trunk_rotated = pygame.transform.rotate(sentry_trunk_image, s.trunk_angle)
+        trunk_rect = trunk_rotated.get_rect(center=s.pos)
         screen.blit(
             trunk_rotated,
-            (s.pos[0] - SENTRY_SIDE_LENGTH / 2, s.pos[1] - SENTRY_SIDE_LENGTH / 2),
+            trunk_rect.topleft,
         )
 
     for m in manns:
